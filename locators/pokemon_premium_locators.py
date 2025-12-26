@@ -8,9 +8,9 @@ class PokemonPremiumLocators:
     CANCEL_SUBSCRIPTION_BUTTON = (By.ID, "cancel-premium")
     CANCEL_SUBSCRIPTION_BUTTON_2 = (By.ID, "cancel-go-premium")
     CANCELED_PREMIUM = (By.XPATH, "//div[contains(@class, 'k_pre_title_premium') and contains(@class, 'k_big_font_premium') and text()='Вы отменили подписку :(']")
-
+    COST_PER_DAY = (By.CSS_SELECTOR, ".k_skidka_premium")
     SUCCESS_PREMIUM = (By.XPATH, "//div[@class='k_title_premium'][text()='Премиум успешно подключен!']")
-
+    PREMIUM_BLOCK = (By.CSS_SELECTOR, ".k_page_main_premium .profile-mobile-wrapper")
     @staticmethod
     def success_premium(days):
         return By.XPATH, f"//div[contains(@class, 'k_page_ok_premium')]//div[@class='history-info-duration-num' and text()='{days}']"

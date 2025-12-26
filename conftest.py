@@ -9,6 +9,12 @@ import allure
 from api_client import ApiClient
 from config.api_config import POKEMON_API_URL, headers, LAVKA_API_URL
 from test_data.constants import PREMIUM_DAYS, TEST_VALID_CARD, TEST_INVALID_CARD, SECURE_CODE, CARD_NAME, CARD_CVV, CARD_DATA
+import sys
+import os
+import io
+import pytest
+from PIL import Image, ImageChops
+from pathlib import Path
 
 
 @pytest.fixture
@@ -126,7 +132,6 @@ def auto_buy_premium_before_test(lavka_api_client: ApiClient, pokemon_api_client
     yield
 
 
-
 @allure.title("Отменяем подписку ПЕРЕД тестом")
 @pytest.fixture
 def auto_cancel_premium_before_test(lavka_api_client: ApiClient, pokemon_api_client: ApiClient):
@@ -144,4 +149,89 @@ def auto_cancel_premium_after_test(lavka_api_client: ApiClient, pokemon_api_clie
     with allure.step("отменяем подписку для возврата системы в исходное состояние"):
         lavka_api_client.post("cancel_premium", headers=headers)
 
+def hide_element(driver, locator):
+    if hasattr(locator, "get_attribute"):
+        elems = [locator]
+    elif isinstance(locator, tuple):
+        elems = driver.find_elements(*locator)
+    else:
+        raise Exception("Некорректный элемент/локатор!")
 
+    for el in elems:
+        driver.execute_script(
+            "arguments[0].style.transition='none';"
+            "arguments[0].style.opacity='0';", el
+        )
+
+@pytest.fixture
+def screenshot_test(assert_snapshot, request, browser_name):
+    def run(
+            driver,
+            name: str,
+            element=None,
+            threshold: float = 0.15,
+            baseline_dir: str = Path(
+                request.node.fspath).parent.resolve() / "__snapshots__" / browser_name / sys.platform,
+            diff_dir: str = Path(
+                request.node.fspath).parent.resolve() / "__screenshot_diffs__",
+            mask: list = None
+    ):
+
+        if mask:
+            for loc in mask:
+                try:
+                    hide_element(driver, loc)
+                except Exception:
+                    pass
+
+
+        if element is None:
+            png = driver.get_screenshot_as_png()
+        else:
+            if isinstance(element, tuple):
+                element = driver.find_element(*element)
+            png = element.screenshot_as_png
+
+        try:
+            assert_snapshot(png, name=name, threshold=threshold)
+            return
+        except (AssertionError, ValueError):
+
+            if not os.path.exists(diff_dir):
+                os.makedirs(diff_dir)
+
+            baseline_path = os.path.join(baseline_dir, name)
+
+            if name.lower().endswith(".png"):
+                name = name[:-4]
+
+            actual_path = os.path.join(diff_dir, f"{name}.actual.png")
+            base_copy = os.path.join(diff_dir, f"{name}.baseline.png")
+            diff_path = os.path.join(diff_dir, f"{name}.diff.png")
+
+            actual = Image.open(io.BytesIO(png)).convert("RGBA")
+            baseline = Image.open(baseline_path).convert("RGBA")
+
+            actual.save(actual_path)
+            baseline.save(base_copy)
+
+            if actual.size != baseline.size:
+                w = min(actual.width, baseline.width)
+                h = min(actual.height, baseline.height)
+                actual = actual.crop((0, 0, w, h))
+                baseline = baseline.crop((0, 0, w, h))
+
+
+            diff = ImageChops.difference(baseline, actual)
+            mask_img = diff.convert("L").point(lambda v: 255 if v > 10 else 0, mode='1')
+            red = Image.new("RGBA", actual.size, (255, 0, 0, 255))
+            highlight = actual.convert("RGBA").copy()
+            highlight.paste(red, mask=mask_img)
+
+            highlight.save(diff_path)
+            pytest.fail(
+                f"Snapshot mismatch for '{name}'. "
+                f"See {actual_path}, {base_copy}, {diff_path}"
+            )
+
+    return run

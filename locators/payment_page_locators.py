@@ -8,3 +8,4 @@ class PaymentPageLocators:
     NAME_INPUT = (By.CSS_SELECTOR, '.card_name')
     ENABLED_PAYMENT_BUTTON = (By.XPATH, "//button[text()='Оплатить' and not(contains(@class, 'disable'))]")
     PAYMENT_HEADER = (By.CSS_SELECTOR, '.payment_header_content_title_text')
+    PAYMENT_FORM = (By.CSS_SELECTOR, '.payment_form_card')

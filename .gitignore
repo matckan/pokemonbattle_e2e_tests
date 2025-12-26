@@ -48,4 +48,5 @@ logs/
 # Test reports
 allure-report/
 allure-results/
-reports/
+reports/__snapshots__/
+__screenshot_diffs__/

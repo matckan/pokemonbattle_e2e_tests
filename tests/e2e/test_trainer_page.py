@@ -1,4 +1,4 @@
-from locators.trainer_page_locators import TrainerPageLocators
+from locators.trainer_page_locators import TrainerPageLocators, Achievements
 from test_data.constants import TRAINER_ID
 from pages.pokemons_list_page import PokemonsListPage
 from selenium.webdriver.support.ui import WebDriverWait
@@ -18,7 +18,7 @@ class TestTrainerPage:
         )
 
         achievement = wait.until(
-            EC.visibility_of_element_located(TrainerPageLocators.ACHIEVEMENT_BEGINNING_BUTTON_IS_ACTIVE)
+            EC.visibility_of_element_located(Achievements.ACHIEVEMENT_BEGINNING)
         )
 
 

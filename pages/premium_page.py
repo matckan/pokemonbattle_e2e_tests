@@ -3,6 +3,7 @@ from pages.base_page import BasePage
 from locators.pokemon_premium_locators import PokemonPremiumLocators
 from pages.payment_page import PaymentPage
 from test_data.constants import PREMIUM_DAYS
+import time
 
 
 class PremiumPage(BasePage):
@@ -29,3 +30,16 @@ class PremiumPage(BasePage):
 
         return PaymentPage(self.driver)
 
+    def wait_discount_visible(self):
+        self.wait.until(
+            lambda d: d.find_element(*PokemonPremiumLocators.COST_PER_DAY)
+                      .get_attribute("style").strip() == ""
+        )
+        time.sleep(0.3)
+
+    def enter_days_and_wait(self, days):
+        days_input = self.driver.find_element(*PokemonPremiumLocators.COUNT_DAYS_INPUT)
+        days_input.clear()
+        days_input.send_keys(str(days))
+
+        self.wait_discount_visible()
